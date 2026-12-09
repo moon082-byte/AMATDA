@@ -3,6 +3,7 @@
 // - 세부업무 마감이 지나면(1분마다) 팀장에게 한 번 알림 (담당자는 개인 할일의 기한 지남 알림으로 받는다)
 // - 개인 할일의 기한 지남(앱이 올린 'due:' 알림 일정)은 텔레그램·푸시를 켜지 않았어도 알림함에 남긴다
 
+import { sendBudget } from './budget.js';
 import { recordReminders } from './inbox.js';
 import { STALE_MS } from './logic.js';
 import { notifyUsers } from './notify.js';
@@ -39,7 +40,7 @@ export async function markMissed(env, ctx, task, user) {
 }
 
 /** 마감이 지난 진행 중 세부업무를 팀장에게 한 번 알린다 (팀장 본인 업무는 개인 할일 알림으로 충분) */
-export async function sendProjectOverdue(env) {
+export async function sendProjectOverdue(env, budget = sendBudget(env)) {
   const now = Date.now();
   const { results } = await env.DB.prepare(
     `SELECT t.id, t.title, t.assignee_id, r.id AS room_id, r.name AS room_name, r.leader_id,
@@ -50,11 +51,12 @@ export async function sendProjectOverdue(env) {
      ORDER BY t.due_at LIMIT ${OVERDUE_LIMIT}`,
   ).bind(now, now - STALE_MS).all();
   for (const t of results) {
+    if (budget.left <= 0) break; // 남은 것은 다음 1분에
     await env.DB.prepare('UPDATE project_tasks SET overdue_notified_at = ? WHERE id = ?').bind(now, t.id).run();
     await notifyUsers(env, null, [t.leader_id], {
       kind: 'project_overdue', title: '기한 지남', target: `project:${t.room_id}`,
       body: `${t.room_name}방 - ${t.title} (담당 ${handleOf(t)})`,
-    }, t.assignee_id);
+    }, t.assignee_id, budget);
   }
 }
 

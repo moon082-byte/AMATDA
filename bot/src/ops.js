@@ -2,6 +2,7 @@
 // 가동 확인용 /api/health에 cron이 마지막으로 돈 시각을 알려 준다.
 // 같은 종류의 오류는 10분에 한 번만 알리고 그사이 생긴 건수를 함께 보낸다 (오류가 쏟아져도 알림이 넘치지 않게).
 
+import { sendBudget } from './budget.js';
 import { parseEmails } from './logic.js';
 import { tg } from './telegram.js';
 
@@ -63,14 +64,15 @@ async function notifyAdmins(env, text) {
 }
 
 /**
- * 1분 작업을 차례대로 돌린다 (무료 요금제의 외부 호출 한도 때문에 동시에 돌리지 않는다).
+ * 1분 작업을 차례대로 돌린다. 모든 단계가 외부 호출 예산 하나(budget.js)를 앞에서부터 나눠 쓴다.
  * 한 단계가 실패해도 다음 단계는 계속하고 실패는 알린다. 끝나면 돈 시각을 남긴다.
- * steps: [[이름, (env) => Promise], ...]
+ * steps: [[이름, (env, budget) => Promise], ...]
  */
 export async function runCron(env, steps) {
+  const budget = sendBudget(env);
   for (const [name, run] of steps) {
     try {
-      await run(env);
+      await run(env, budget);
     } catch (e) {
       await reportError(env, `cron:${name}`, e);
     }

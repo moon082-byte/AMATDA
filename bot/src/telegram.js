@@ -1,12 +1,11 @@
-// 텔레그램 처리: 웹훅 명령어, 웹훅 등록, 1분마다 알림 발송 (일정 조회·추가·수정·삭제는 bot_flow.js·bot_buttons.js)
+// 텔레그램 처리: 웹훅 명령어, 버튼, API 호출 (일정 조회·추가·수정·삭제는 bot_flow.js·bot_buttons.js,
+// 1분마다 알림 발송은 reminder_send.js)
 
 import { handleScheduleButton } from './bot_buttons.js';
 import { handleCommand, handleText } from './bot_flow.js';
 
-import { ackReminder, codesForChat, markDelivered, pendingCount, takeState, unlinkCodes } from './db.js';
-import { recordReminders } from './inbox.js';
-import { MESSAGES, STALE_MS, cleanupBefore, parseCommand } from './logic.js';
-import { afterSend, nagKeyboard, nagText } from './nag.js';
+import { ackReminder, codesForChat, pendingCount, takeState, unlinkCodes } from './db.js';
+import { MESSAGES, parseCommand } from './logic.js';
 
 export async function webhook(request, env) {
   if (request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== (await webhookSecret(env))) {
@@ -84,56 +83,4 @@ export async function tg(env, method, payload) {
     body: JSON.stringify(payload),
   });
   return { status: res.status, ...(await res.json().catch(() => ({ ok: false }))) };
-}
-
-/** 무료 요금제의 요청당 외부 호출 제한(50)을 넘지 않도록 1분에 보내는 최대 건수 */
-const SEND_LIMIT = 30;
-
-/**
- * 시각이 된 알림을 보낸다. 끈질긴 알림을 켠 계정은 확인하지 않은 알림을 5분마다 최대 3번 더 보낸다.
- * (예전 앱 연결처럼 계정이 없는 연결은 끈질긴 알림을 쓰지 않는다)
- */
-export async function sendDueReminders(env) {
-  const now = Date.now();
-  const { results } = await env.DB.prepare(
-    `SELECT r.code, r.key, r.text, r.buttons, r.ack_id, r.sent, r.repeats, l.chat_id,
-            COALESCE(u.nag_enabled, 0) AS nag
-     FROM reminders r JOIN links l ON l.code = r.code LEFT JOIN users u ON u.id = l.user_id
-     WHERE r.due_at >= ?1 AND (
-       (r.sent = 0 AND r.fire_at <= ?2) OR
-       (r.sent = 1 AND r.acked = 0 AND r.next_at <= ?2 AND COALESCE(u.nag_enabled, 0) = 1))
-     ORDER BY CASE WHEN r.sent = 0 THEN r.fire_at ELSE r.next_at END LIMIT ${SEND_LIMIT}`,
-  ).bind(now - STALE_MS, now).all();
-
-  const done = [];
-  const blocked = new Set();
-  for (const row of results) {
-    if (blocked.has(row.code)) continue;
-    const nag = row.nag === 1 && !!row.ack_id;
-    const message = { chat_id: row.chat_id, text: nagText(row.text, row.sent ? row.repeats + 2 : 1) };
-    const ackId = nag ? row.ack_id : null;
-    // [앱에서 보기]는 미니앱 버튼(개인 대화방만 가능)으로. 텔레그램이 거부하면 링크 버튼, 그래도 안 되면 글만 보낸다.
-    const tries = [
-      ...(row.chat_id > 0 ? [nagKeyboard(row.buttons, ackId, { webApp: true })] : []),
-      nagKeyboard(row.buttons, ackId),
-      undefined,
-    ];
-    let res;
-    for (const keyboard of tries) {
-      res = await tg(env, 'sendMessage', keyboard ? { ...message, reply_markup: keyboard } : message);
-      if (res.status !== 400) break;
-    }
-    if (res.status === 403) {
-      blocked.add(row.code); // 사용자가 봇을 차단함
-    } else if (res.ok) {
-      done.push(afterSend(row, nag, now));
-    } else if (res.status === 400) {
-      // 400(잘못된 요청)은 다시 보내도 실패하므로 보낸 것으로 처리하고 더 보내지 않는다
-      done.push(afterSend(row, false, now));
-    }
-  }
-  await markDelivered(env, done);
-  await recordReminders(env, results.filter((r) => !r.sent), done); // 처음 보낸 것만 알림함에
-  await unlinkCodes(env, [...blocked]);
-  await env.DB.prepare('DELETE FROM reminders WHERE due_at < ?').bind(cleanupBefore(now)).run();
 }

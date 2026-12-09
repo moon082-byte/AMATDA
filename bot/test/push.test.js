@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { base64url } from '../src/crypto.js';
 import { replaceReminders, unlinkCodes } from '../src/db.js';
-import { MAX_SUBSCRIPTIONS, pushMessage, pushRoute, sendDuePushes } from '../src/push.js';
+import { MAX_SUBSCRIPTIONS, pushMessage, pushRoute } from '../src/push.js';
+import { sendDuePushes } from '../src/push_send.js';
 import { telegramRoute } from '../src/tg_routes.js';
 import { fakeD1 } from './support/d1.js';
 
