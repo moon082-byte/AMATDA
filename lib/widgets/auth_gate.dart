@@ -8,6 +8,7 @@ import 'consent_gate.dart';
 import 'nickname_gate.dart';
 import 'pin_gate.dart';
 import 'session_scope.dart';
+import 'phone_frame.dart';
 
 /// 로그인하지 않으면 로그인 화면만 보여주고, 로그인하면 (PIN을 켰으면 PIN 확인 후,
 /// 약관에 동의하고, 처음이면 닉네임을 정하고 알림 받을 곳을 안내한 뒤) 그 계정의 데이터로 앱을 연다.
@@ -43,8 +44,8 @@ class AuthGate extends StatelessWidget {
             ),
           ),
         ),
-      AuthStatus.checking => const LoginView(checking: true),
-      _ => const LoginView(),
+      AuthStatus.checking => const NarrowFrame(child: LoginView(checking: true)),
+      _ => const NarrowFrame(child: LoginView()),
     };
   }
 }

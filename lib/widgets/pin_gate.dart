@@ -5,6 +5,7 @@ import '../services/api_client.dart';
 import '../services/pin_service.dart';
 import '../views/login_view.dart';
 import '../views/pin_lock_view.dart';
+import 'phone_frame.dart';
 
 /// 로그인 다음 관문: PIN을 켠 계정이면 앱을 열 때마다 PIN을 입력해야 [child]를 보여준다.
 /// 다른 기기에서 PIN을 켜거나 바꾸면(서버 423) 쓰는 중에도 다시 잠근다.
@@ -52,8 +53,9 @@ class _PinGateState extends State<PinGate> {
       child: Consumer<PinService>(
         builder: (context, pin, _) => switch (pin.status) {
           PinStatus.unlocked => widget.child,
-          PinStatus.checking => const LoginView(checking: true),
-          PinStatus.locked || PinStatus.offline => const PinLockView(),
+          PinStatus.checking => const NarrowFrame(child: LoginView(checking: true)),
+          PinStatus.locked || PinStatus.offline =>
+            const NarrowFrame(child: PinLockView()),
         },
       ),
     );

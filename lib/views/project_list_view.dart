@@ -8,6 +8,7 @@ import '../utils/maybe_provider.dart';
 import '../widgets/common/empty_state.dart';
 import '../widgets/project_invite_card.dart';
 import '../widgets/project_room_tile.dart';
+import '../widgets/two_pane.dart';
 import 'project_room_form.dart';
 import 'project_room_view.dart';
 
@@ -46,8 +47,7 @@ class _ProjectListViewState extends State<ProjectListView> {
 
   /// 방 화면이나 만들기 화면을 열고, 돌아오면 목록을 새로 받는다
   Future<void> _open(Widget page, {bool fullscreen = false}) async {
-    await Navigator.push(
-        context, MaterialPageRoute(fullscreenDialog: fullscreen, builder: (_) => page));
+    await openPage(context, page, fullscreenDialog: fullscreen); // PC는 오른쪽 칸에
     _load();
   }
 

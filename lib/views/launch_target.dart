@@ -6,6 +6,7 @@ import '../services/launch_link.dart';
 import '../services/sync_service.dart';
 import '../services/telegram_nag.dart';
 import '../utils/maybe_provider.dart';
+import '../widgets/two_pane.dart';
 import 'archive_view.dart';
 import 'project_room_view.dart';
 import 'room_detail_view.dart';
@@ -45,7 +46,7 @@ Future<void> openTarget(BuildContext context, LaunchTarget target) async {
     return;
   }
   final found = page;
-  Navigator.push(context, MaterialPageRoute(builder: (_) => found));
+  openPage(context, found); // PC 2단 화면이면 오른쪽 칸에
 }
 
 Widget? _pageFor(BuildContext context, LaunchTarget target) {

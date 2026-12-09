@@ -12,6 +12,7 @@ import '../widgets/dashboard_greeting.dart';
 import '../widgets/day_agenda.dart';
 import '../widgets/day_routines.dart';
 import '../widgets/legacy_import.dart';
+import '../widgets/two_pane.dart';
 import 'archive_view.dart';
 import 'inbox_view.dart';
 import 'launch_target.dart';
@@ -30,8 +31,12 @@ class MainDashboardView extends StatefulWidget {
 class _MainDashboardViewState extends State<MainDashboardView> {
   DateTime _selectedDay = dateOnly(DateTime.now());
 
-  void _push(Widget page) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  /// 휴대폰은 새 화면, PC는 오른쪽 칸에 연다
+  void _push(Widget page) => openPage(context, page);
+
+  /// PC는 오른쪽 칸의 기본 화면이 이미 오늘 할일이라 그 칸만 되돌린다
+  void _openToday() {
+    if (!resetDetail(context)) _push(const TodayTasksView());
   }
 
   @override
@@ -80,7 +85,7 @@ class _MainDashboardViewState extends State<MainDashboardView> {
                       icon: Icons.checklist_rounded,
                       color: palette.accent,
                       softColor: palette.accentSoft,
-                      onTap: () => _push(const TodayTasksView()),
+                      onTap: _openToday,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -106,7 +111,7 @@ class _MainDashboardViewState extends State<MainDashboardView> {
               const SizedBox(height: 28),
               DayAgenda(
                 day: _selectedDay,
-                onOpenList: () => _push(const TodayTasksView()),
+                onOpenList: _openToday,
                 // 완료·미완료 처리한 할 일은 목록에 없으므로 목록만 연다 (기한 지남은 그 탭에서 펼친다)
                 onOpenTask: (task) => _push(
                   TodayTasksView(
