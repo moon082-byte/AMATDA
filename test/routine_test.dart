@@ -55,6 +55,10 @@ void main() {
     expect(r.isDoneOn(_now), isTrue);
     expect(r.isDoneOn(DateTime(2026, 10, 7)), isFalse);
     expect(r.toggledOn(_now).isDoneOn(_now), isFalse);
+    // 오래된 기록 정리 기간(60일)보다 지난 날도 켜고 끄기가 맞게 동작한다
+    final old = DateTime.now().subtract(const Duration(days: 100));
+    final on = _routine().toggledOn(old);
+    expect([on.isDoneOn(old), on.toggledOn(old).isDoneOn(old)], [true, false]);
   });
 
   test('루틴이 저장 후에도 유지된다', () async {
