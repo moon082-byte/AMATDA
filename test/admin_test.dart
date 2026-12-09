@@ -5,6 +5,7 @@ import 'package:flutter_application_amatda/data/local_store.dart';
 import 'package:flutter_application_amatda/main.dart';
 import 'package:flutter_application_amatda/services/auth_service.dart';
 import 'support/fake_server.dart';
+import 'support/prefs.dart';
 
 String _session(bool owner) => '{"token":"tok","user":{"id":"u_1","email":"moondaniel082@gmail.com",'
     '"name":"문","picture":"","owner":$owner}}';
@@ -19,7 +20,7 @@ Future<void> _openSettings(WidgetTester tester, FakeServer server) async {
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   final owner = server.user['owner'] == true;
-  SharedPreferences.setMockInitialValues({'session_v1': _session(owner)});
+  SharedPreferences.setMockInitialValues(introDone({'session_v1': _session(owner)}));
   final (store, auth) = await tester.runAsync(() async {
     final store = await LocalStore.open();
     final auth = AuthService(store: store, client: server.client, apiUrl: 'https://api.test');
@@ -36,6 +37,8 @@ void main() {
   testWidgets('관리자는 설정에서 허용 이메일을 추가하고 지운다', (tester) async {
     final server = FakeServer();
     await _openSettings(tester, server);
+    await tester.scrollUntilVisible(find.text('허용 이메일 관리'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('허용 이메일 관리'));
     await _settle(tester);
     expect(find.text('moondaniel082@gmail.com'), findsOneWidget);

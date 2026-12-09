@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/bot_config.dart';
 import '../services/auth_service.dart';
+import '../services/telegram_webapp.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_typography.dart';
 import '../utils/links.dart';
@@ -52,13 +53,24 @@ class LoginView extends StatelessWidget {
                 child: checking
                     ? const Center(child: CircularProgressIndicator())
                     : auth.inTelegram
-                    ? Center(
-                        child: Text(
-                          '텔레그램 안에서는 구글 로그인을 할 수 없어요.\n'
-                          '브라우저에서 아맞다에 로그인한 뒤 설정에서 텔레그램을 연결해 주세요.',
-                          textAlign: TextAlign.center,
-                          style: text.caption,
-                        ),
+                    ? Column(
+                        children: [
+                          Text(
+                            '텔레그램 안에서는 구글 로그인을 할 수 없어요.\n'
+                            '브라우저에서 아맞다에 로그인한 뒤 설정에서 텔레그램을 연결해 주세요.',
+                            textAlign: TextAlign.center,
+                            style: text.caption,
+                          ),
+                          const SizedBox(height: 14),
+                          FilledButton.icon(
+                            onPressed: () {
+                              if (!openOutsideTelegram(kAppUrl)) openExternalLink(context, kAppUrl);
+                            },
+                            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                            icon: const Icon(Icons.open_in_browser_rounded),
+                            label: const Text('브라우저에서 열기'),
+                          ),
+                        ],
                       )
                     : FilledButton.icon(
                         onPressed: auth.signIn,

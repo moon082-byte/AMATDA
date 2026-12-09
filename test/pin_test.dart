@@ -6,7 +6,9 @@ import 'package:flutter_application_amatda/main.dart';
 import 'package:flutter_application_amatda/services/api_client.dart';
 import 'package:flutter_application_amatda/services/auth_service.dart';
 import 'package:flutter_application_amatda/services/pin_service.dart';
+import 'package:flutter_application_amatda/widgets/settings_group.dart';
 import 'support/fake_server.dart';
+import 'support/prefs.dart';
 
 const _session = '{"token":"tok","user":{"id":"u_1","email":"moondaniel082@gmail.com",'
     '"name":"문","picture":"","owner":false}}';
@@ -36,7 +38,7 @@ Future<FakeServer> _openApp(WidgetTester tester, FakeServer server,
     final prefs = await tester.runAsync(SharedPreferences.getInstance);
     await tester.runAsync(() => prefs!.setString('session_v1', _session));
   } else {
-    SharedPreferences.setMockInitialValues({'session_v1': _session});
+    SharedPreferences.setMockInitialValues(introDone({'session_v1': _session}));
   }
   final (store, auth) = await tester.runAsync(() async {
     final store = await LocalStore.open();
@@ -51,7 +53,7 @@ Future<FakeServer> _openApp(WidgetTester tester, FakeServer server,
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => SharedPreferences.setMockInitialValues(introDone({})));
 
   test('PIN을 켜면 앱을 다시 열 때마다 잠기고, 맞게 입력하면 풀린다', () async {
     final server = FakeServer();
@@ -92,7 +94,7 @@ void main() {
     expect(pin.status, PinStatus.offline);
     expect(pin.message, '인터넷 연결 후 입력해 주세요');
 
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(introDone({}));
     final noPin = await _pin(server);
     await noPin.load();
     expect(noPin.status, PinStatus.unlocked);
@@ -157,7 +159,7 @@ void main() {
     final server = FakeServer()
       ..pin = '1357'
       ..freshLogin = true;
-    SharedPreferences.setMockInitialValues({'u:u_1:pin_reset_pending': true});
+    SharedPreferences.setMockInitialValues(introDone({'u:u_1:pin_reset_pending': true}));
     await _openApp(tester, server, keepPrefs: true);
     expect(find.text('새 PIN 4자리'), findsOneWidget);
     expect(find.text('구글 로그인으로 본인 확인이 됐어요'), findsOneWidget);
@@ -172,7 +174,14 @@ void main() {
     final server = await _openApp(tester, FakeServer());
     await tester.tap(find.byTooltip('설정'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch).first);
+    await tester.scrollUntilVisible(find.text('앱 잠금 (PIN)'), 200, scrollable: find.byType(Scrollable).first);
+    final pinSwitch = find.descendant(
+      of: find.ancestor(of: find.text('앱 잠금 (PIN)'), matching: find.byType(SettingsTile)),
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(pinSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(pinSwitch);
     await tester.pumpAndSettle();
     expect(find.text('새 PIN 4자리'), findsOneWidget);
 

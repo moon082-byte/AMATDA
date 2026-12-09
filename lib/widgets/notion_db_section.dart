@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/notion_settings.dart';
 import '../services/notion_db_draft.dart';
 import '../theme/app_palette.dart';
@@ -54,30 +55,57 @@ class NotionDbSection extends StatelessWidget {
               onChanged: (_) => draft.linkChanged(),
             ),
             const SizedBox(height: 8),
-            Row(children: [
-              OutlinedButton.icon(
-                onPressed: busy || draft.loading || draft.link.text.trim().isEmpty ? null : onLoad,
-                icon: draft.loading
-                    ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.download_rounded, size: 18),
-                label: const Text('속성 불러오기'),
-              ),
-              const SizedBox(width: 8),
-              if (draft.db case final db?)
-                Expanded(
-                  child: Text('"${db.name}" 연결됨',
-                      style: text.caption.copyWith(color: palette.success),
-                      overflow: TextOverflow.ellipsis),
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  onPressed:
+                      busy || draft.loading || draft.link.text.trim().isEmpty
+                      ? null
+                      : onLoad,
+                  icon: draft.loading
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_rounded, size: 18),
+                  label: const Text('속성 불러오기'),
                 ),
-            ]),
+                const SizedBox(width: 8),
+                if (draft.db case final db?)
+                  Expanded(
+                    child: Text(
+                      '"${db.name}" 연결됨',
+                      style: text.caption.copyWith(color: palette.success),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+            ),
             if (draft.error case final error?) ...[
               const SizedBox(height: 8),
               Text(error, style: text.caption.copyWith(color: palette.danger)),
             ],
-            if (draft.db != null) ...[
-              const SizedBox(height: 16),
-              NotionMapFields(draft: draft),
-            ],
+            // 속성 연결은 '고급'으로 접어 둔다. 제목은 불러올 때 자동으로 고르고, 못 찾았으면 펼친다
+            if (draft.db != null)
+              Material(
+                type: MaterialType.transparency, // 카드 배경 위에서도 누름 효과가 보이게
+                child: Theme(
+                  data: Theme.of(context)
+                      .copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    key: ValueKey('${draft.target}-${draft.db!.name}'),
+                    initiallyExpanded: draft.map.title == null,
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(bottom: 8),
+                    title: Text('고급: 속성 연결', style: text.body),
+                    subtitle: Text(
+                      '제목은 자동으로 골라요. 완료·날짜·내용도 연결하려면 펼치세요',
+                      style: text.caption,
+                    ),
+                    children: [NotionMapFields(draft: draft)],
+                  ),
+                ),
+              ),
             if (onBackfill != null)
               TextButton.icon(
                 onPressed: busy ? null : onBackfill,

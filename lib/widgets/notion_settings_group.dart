@@ -16,7 +16,7 @@ class NotionSettingsGroup extends StatelessWidget {
     if (notion == null || !notion.available) return const SizedBox.shrink();
     final palette = context.palette;
     return Padding(
-      padding: const EdgeInsets.only(top: 28),
+      padding: const EdgeInsets.only(bottom: 28),
       child: SettingsGroup(title: '연동', children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,

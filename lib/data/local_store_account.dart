@@ -7,6 +7,7 @@ extension LocalStoreAccount on LocalStore {
   static const _tgNameKey = 'telegram_chat';
   static const _importKey = 'legacy_import_done';
   static const _launchKey = 'pending_launch_v1';
+  static const _connectIntroKey = 'connect_intro_done_v1';
 
   /// 로그인 토큰과 사용자 정보 (기기 단위). 없으면 null.
   ({String token, Map<String, dynamic> user})? loadSession() {
@@ -39,6 +40,11 @@ extension LocalStoreAccount on LocalStore {
 
   Future<void> saveSyncState(int cursor, String shadow) => _prefs.setString(
       _key(_syncKey), jsonEncode({'cursor': cursor, 'shadow': shadow}));
+
+  /// '알림 받을 곳 연결' 안내를 마쳤는지 (계정 단위, connect_gate.dart)
+  bool loadConnectIntroDone() => _prefs.getBool(_key(_connectIntroKey)) ?? false;
+
+  Future<void> saveConnectIntroDone() => _prefs.setBool(_key(_connectIntroKey), true);
 
   /// 연결된 텔레그램 이름 (계정 단위, 앱을 다시 열 때 바로 보여주기용)
   String? loadTelegramName() => _prefs.getString(_key(_tgNameKey));

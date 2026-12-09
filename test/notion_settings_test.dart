@@ -121,6 +121,8 @@ void main() {
 
     await _tap(tester, find.text('속성 불러오기').first);
     expect(find.text('"할 일 목록" 연결됨'), findsOneWidget);
+    expect(find.text('작업'), findsNothing, reason: '제목을 자동으로 골랐으면 속성 연결은 고급으로 접혀 있다');
+    await _tap(tester, find.text('고급: 속성 연결'));
     expect(find.text('작업'), findsOneWidget, reason: '제목 속성은 하나라 바로 고른다');
     await _pick(tester, '완료', '진행');
     await _pick(tester, '완료일 때 값', '완료');
