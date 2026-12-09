@@ -38,7 +38,8 @@ enabled = true
 enabled = true
 invocation_logs = false
 
-# 요청 횟수 제한 (ratelimit.js). period는 10 또는 60(초)만 된다. namespace_id는 이 계정 안에서 겹치지 않는 숫자
+# 넉넉한 요청 횟수 제한 (ratelimit.js). period는 10 또는 60(초)만 된다. namespace_id는 이 계정 안에서 겹치지 않는 숫자
+# 무료 요금제에서는 실제로 막지 않는 것으로 보인다. 로그인·무거운 요청의 엄격한 제한(1분 20회)은 DB에서 센다
 [[ratelimits]]
 name = "RL_IP"      # IP마다 모든 요청
 namespace_id = "1001"
@@ -48,8 +49,3 @@ simple = { limit = 300, period = 60 }
 name = "RL_USER"    # 계정마다 로그인 후 요청 (동기화는 1분 2회)
 namespace_id = "1002"
 simple = { limit = 120, period = 60 }
-
-[[ratelimits]]
-name = "RL_STRICT"  # 로그인·웹훅 등록(IP마다), 사진·사용자 찾기·노션 등 무거운 요청(계정마다)
-namespace_id = "1003"
-simple = { limit = 20, period = 60 }
