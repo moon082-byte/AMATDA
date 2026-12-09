@@ -16,3 +16,10 @@ const kBotUsername =
 
 /// 텔레그램 메시지에 붙이는 앱 주소
 const kAppUrl = 'https://moon082-byte.github.io/AMATDA/';
+
+/// 이용약관·개인정보처리방침 (web/terms.html, web/privacy.html: 로그인 없이 열린다)
+const kTermsUrl = '${kAppUrl}terms.html';
+const kPrivacyUrl = '${kAppUrl}privacy.html';
+
+/// 동의받는 약관 버전. 서버 bot/src/terms.js의 TERMS_VERSION과 같이 올린다
+const kTermsVersion = 1;

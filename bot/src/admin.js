@@ -1,4 +1,5 @@
 // 허용 이메일 (누가 로그인할 수 있는지)
+// - 변수 SIGNUP_MODE=open이면 누구나 가입할 수 있다 (invite나 비어 있으면 아래 허용 이메일만)
 // - 서버 비밀값 ALLOWED_EMAILS·OWNER_EMAIL: 항상 허용 (관리자가 잠기지 않게)
 // - allowed_emails 표: 관리자(OWNER_EMAIL)가 앱의 설정 → 관리자 → 허용 이메일 관리에서 추가·삭제
 //   삭제하면 그 사람에게 가던 알림(푸시 구독·알림 일정·텔레그램 연결)도 함께 지운다.
@@ -14,8 +15,12 @@ export const fixedEmails = (env) => new Set([...parseEmails(env.ALLOWED_EMAILS),
 
 export const isOwner = (env, email) => parseEmails(env.OWNER_EMAIL).has(String(email ?? '').toLowerCase());
 
+/** 누구나 가입할 수 있는지 (wrangler.toml의 SIGNUP_MODE) */
+export const openSignup = (env) => env.SIGNUP_MODE === 'open';
+
 /** 로그인할 수 있는 이메일인지. [inTable]을 이미 알면(로그인 확인 쿼리에서 함께 읽음) DB를 다시 읽지 않는다. */
 export async function isAllowedEmail(env, email, inTable) {
+  if (openSignup(env)) return true;
   const e = String(email ?? '').toLowerCase();
   if (fixedEmails(env).has(e)) return true;
   if (inTable !== undefined) return !!inTable;

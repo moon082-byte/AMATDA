@@ -19,6 +19,7 @@ const FILES = [
   'migrations/0014_memos.sql',
   'migrations/0015_notion_tasks.sql',
   'migrations/0016_ops.sql',
+  'migrations/0017_terms.sql',
 ];
 
 /** 실제 D1처럼 UNION 등으로 이은 SELECT는 5개까지만 허용한다 (SQLite 기본값 500과 다르다) */

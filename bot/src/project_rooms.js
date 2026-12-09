@@ -32,6 +32,14 @@ async function lookup(env, handle) {
   return { userId: u.id, nickname: u.nickname, tag: u.tag, handle: handleOf(u) };
 }
 
+/** 방과 그 안의 프로젝트·세부업무·팀원·알림을 모두 지운다 (방 삭제, 팀원 없는 팀장의 탈퇴) */
+export async function deleteRoom(env, roomId) {
+  await removeOpenMirrors(env, 't.room_id = ?', roomId);
+  await env.DB.batch(['project_tasks', 'projects', 'project_members', 'project_reminders'].map((t) =>
+    env.DB.prepare(`DELETE FROM ${t} WHERE room_id = ?`).bind(roomId),
+  ).concat(env.DB.prepare('DELETE FROM project_rooms WHERE id = ?').bind(roomId)));
+}
+
 export async function projectRoomRoute(path, method, user, request, env, url, ctx) {
   if (path === '/api/users/lookup' && method === 'GET') return [await lookup(env, url.searchParams.get('handle'))];
 
@@ -71,10 +79,7 @@ export async function projectRoomRoute(path, method, user, request, env, url, ct
     }
     if (method === 'DELETE') {
       await requireRoom(env, roomId, user, { leader: true });
-      await removeOpenMirrors(env, 't.room_id = ?', roomId);
-      await env.DB.batch(['project_tasks', 'projects', 'project_members', 'project_reminders'].map((t) =>
-        env.DB.prepare(`DELETE FROM ${t} WHERE room_id = ?`).bind(roomId),
-      ).concat(env.DB.prepare('DELETE FROM project_rooms WHERE id = ?').bind(roomId)));
+      await deleteRoom(env, roomId);
       return [{ ok: true }];
     }
     return null;

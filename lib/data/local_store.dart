@@ -35,6 +35,14 @@ class LocalStore {
   static Future<LocalStore> open() async =>
       LocalStore._(await SharedPreferences.getInstance());
 
+  /// 이 계정의 데이터를 이 기기에서 모두 지운다 (회원 탈퇴)
+  Future<void> clearAccount() async {
+    if (_scope.isEmpty) return;
+    for (final key in _prefs.getKeys().where((k) => k.startsWith(_scope)).toList()) {
+      await _prefs.remove(key);
+    }
+  }
+
   /// [userId] 계정의 데이터를 따로 보관하는 저장소
   LocalStore forUser(String userId) => LocalStore._(_prefs, 'u:$userId:');
 

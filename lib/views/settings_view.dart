@@ -5,11 +5,11 @@ import '../providers/room_provider.dart';
 import '../providers/routine_provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_palette.dart';
-import '../theme/app_typography.dart';
 import '../utils/confirm_dialog.dart';
 import '../widgets/account_tile.dart';
 import '../widgets/admin_settings_group.dart';
 import '../widgets/common/app_page.dart';
+import '../widgets/info_settings_group.dart';
 import '../widgets/notion_settings_group.dart';
 import '../widgets/pin_settings_tile.dart';
 import '../widgets/push_notification_tile.dart';
@@ -110,17 +110,7 @@ class SettingsView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 28),
-          SettingsGroup(
-            title: '정보',
-            children: [
-              SettingsTile(
-                icon: Icons.info_rounded,
-                iconColor: palette.subText,
-                title: '버전',
-                trailing: Text('1.0.0', style: context.text.caption),
-              ),
-            ],
-          ),
+          const InfoSettingsGroup(),
         ]),
       ],
     );

@@ -71,6 +71,7 @@ class _InboxTile extends StatelessWidget {
         'task_done' => Icons.task_alt_rounded,
         'task_deleted' || 'project_deleted' => Icons.delete_outline_rounded,
         'project_invite' => Icons.group_add_rounded,
+        'project_leader' => Icons.manage_accounts_rounded,
         'project_assigned' => Icons.assignment_ind_rounded,
         'project_done' => Icons.verified_rounded,
         _ => Icons.edit_note_rounded,

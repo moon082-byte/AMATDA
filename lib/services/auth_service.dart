@@ -103,6 +103,14 @@ class AuthService extends ChangeNotifier {
     _expire();
   }
 
+  /// 약관 동의처럼 이 계정의 정보가 바뀌었을 때 (account_actions.dart)
+  void updateUser(AppUser user) {
+    if (_token case final token?) _signedIn(token, user);
+  }
+
+  /// 회원 탈퇴 뒤: 서버 세션은 이미 지워졌으니 이 기기에서만 로그아웃한다
+  void forget() => _expire();
+
   void _signedIn(String token, AppUser user) {
     _token = token;
     _user = user;
