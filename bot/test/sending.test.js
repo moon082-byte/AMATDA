@@ -102,15 +102,17 @@ test('1분 작업의 모든 단계가 예산 하나를 나눠 쓴다', async () 
   assert.deepEqual(seen, [7, 2]);
 });
 
-test('정리는 매시 정각에만: 지난 알림, 만료된 로그인, 만료된 일회용 값', async () => {
+test('정리는 매시 정각에만: 지난 알림, 만료된 로그인, 만료된 일회용 값, 지난 요청 횟수', async () => {
   env.DB.exec(`INSERT INTO users (id, google_sub, email, created_at) VALUES ('u1', 'g1', 'a@x.com', 0);
     INSERT INTO reminders (code, key, fire_at, due_at, text) VALUES ('u1', 'old', 0, 0, 'x'), ('u1', 'new', 0, ${now()}, 'y');
     INSERT INTO sessions (token_hash, user_id, created_at, last_used_at) VALUES ('h1', 'u1', 0, 0), ('h2', 'u1', 0, ${now()});
-    INSERT INTO oauth_states (state, kind, expires_at) VALUES ('s1', 'state', 0);`);
+    INSERT INTO oauth_states (state, kind, expires_at) VALUES ('s1', 'state', 0);
+    INSERT INTO rate_limits (key, window_start, count) VALUES ('ip:old', 0, 5), ('ip:new', ${now()}, 1);`);
   await cleanupHourly(env, Date.UTC(2026, 11, 10, 9, 5));
   assert.equal(rows('SELECT COUNT(*) n FROM reminders')[0].n, 2);
   await cleanupHourly(env, Date.UTC(2026, 11, 10, 10, 0));
   assert.deepEqual(rows('SELECT key FROM reminders').map((r) => r.key), ['new']);
   assert.deepEqual(rows('SELECT token_hash FROM sessions').map((r) => r.token_hash), ['h2']);
   assert.equal(rows('SELECT COUNT(*) n FROM oauth_states')[0].n, 0);
+  assert.deepEqual(rows('SELECT key FROM rate_limits').map((r) => r.key), ['ip:new']);
 });

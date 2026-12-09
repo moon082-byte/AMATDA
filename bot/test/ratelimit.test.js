@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import worker from '../src/index.js';
-import { TOO_MANY, isHeavy } from '../src/ratelimit.js';
+import { STRICT_LIMIT, TOO_MANY, isHeavy, strictLimit } from '../src/ratelimit.js';
 import { setup } from './support/notion_fake.js';
 
 const realFetch = globalThis.fetch;
@@ -45,17 +45,33 @@ test('계정마다 한도를 넘으면 429와 안내 문구를 돌려준다', as
   assert.deepEqual(new Set(keys), new Set(['user u1']));
 });
 
-test('무거운 요청은 계정마다 더 엄격하게, 로그인·웹훅 등록은 IP마다 엄격하게', async () => {
-  t.env.RL_STRICT = limiter('strict', 1);
-  t.env.RL_IP = limiter('ip', 100);
-  assert.notEqual((await t.call('GET', '/api/users/lookup?q=x')).status, 429);
-  assert.equal((await t.call('GET', '/api/users/lookup?q=y')).status, 429);
+test('무거운 요청은 계정마다, 로그인·웹훅 등록은 IP마다 DB에서 1분 20회까지', async () => {
+  for (let i = 0; i < STRICT_LIMIT; i++) assert.notEqual((await t.call('GET', '/api/users/lookup?q=x')).status, 429);
+  const res = await t.call('GET', '/api/users/lookup?q=y');
+  assert.equal(res.status, 429);
+  assert.equal(res.body.error, TOO_MANY);
+  assert.ok(res.body.retryAfter >= 1 && res.body.retryAfter <= 60);
   assert.notEqual((await t.call('GET', '/auth/me')).status, 429, '가벼운 요청은 엄격한 한도를 쓰지 않는다');
 
-  assert.notEqual((await publicGet('/auth/google/start?return=x')).status, 429);
-  assert.equal((await publicGet('/auth/google/start?return=x')).status, 429);
-  assert.notEqual((await publicGet('/auth/google/start?return=x', '5.6.7.8')).status, 429, '다른 IP는 따로 센다');
-  assert.ok(keys.includes('ip 1.2.3.4') && keys.includes('strict ip:1.2.3.4') && keys.includes('strict user:u1'));
+  for (let i = 0; i < STRICT_LIMIT; i++) assert.notEqual((await publicGet('/auth/google/start')).status, 429);
+  assert.equal((await publicGet('/auth/google/start')).status, 429);
+  assert.equal((await publicGet('/setup')).status, 429, '로그인·웹훅 등록은 IP 한도를 함께 쓴다');
+  assert.notEqual((await publicGet('/auth/google/start', '5.6.7.8')).status, 429, '다른 IP는 따로 센다');
+  assert.deepEqual(t.env.DB.rows('SELECT key, count FROM rate_limits ORDER BY key').map((r) => `${r.key}=${r.count}`),
+    ['ip:1.2.3.4=22', 'ip:5.6.7.8=1', 'user:u1=21']);
+});
+
+test('엄격한 제한은 1분 구간이 바뀌면 다시 센다', async () => {
+  const at = Date.UTC(2026, 11, 10, 9, 0, 30);
+  for (let i = 0; i < STRICT_LIMIT; i++) await strictLimit(t.env, 'ip:x', at);
+  await assert.rejects(strictLimit(t.env, 'ip:x', at + 10_000), (e) => e.status === 429 && e.extra.retryAfter === 20);
+  await strictLimit(t.env, 'ip:x', at + 30_000); // 9:01:00, 새 구간
+  assert.equal(t.env.DB.rows("SELECT count FROM rate_limits WHERE key = 'ip:x'")[0].count, 1);
+});
+
+test('DB 확인에 실패하면 막지 않는다', async () => {
+  t.env.DB.exec('DROP TABLE rate_limits');
+  await strictLimit(t.env, 'ip:y');
 });
 
 test('텔레그램 웹훅은 IP로 막지 않고, 제한기 오류는 통과시킨다', async () => {
