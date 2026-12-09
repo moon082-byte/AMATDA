@@ -4,10 +4,11 @@ import '../services/profile_service.dart';
 import '../services/sync_service.dart';
 import '../theme/app_palette.dart';
 import '../utils/maybe_provider.dart';
+import '../views/account_delete_page.dart';
 import '../views/profile_edit_page.dart';
 import 'settings_group.dart';
 
-/// 설정 화면 '계정' 그룹: 프로필 편집, 로그인한 구글 계정, 동기화 상태, 로그아웃
+/// 설정 화면 '계정' 그룹: 프로필 편집, 로그인한 구글 계정, 동기화 상태, 로그아웃, 회원 탈퇴
 class AccountGroup extends StatelessWidget {
   const AccountGroup({super.key});
 
@@ -73,6 +74,19 @@ class AccountGroup extends StatelessWidget {
               onPressed: () => _logout(context, auth),
               style: TextButton.styleFrom(foregroundColor: palette.danger),
               child: const Text('로그아웃'),
+            ),
+          ),
+          InkWell(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AccountDeletePage()),
+            ),
+            child: SettingsTile(
+              icon: Icons.person_remove_rounded,
+              iconColor: palette.subText,
+              title: '회원 탈퇴',
+              subtitle: '계정과 모든 데이터를 지워요',
+              trailing: Icon(Icons.chevron_right_rounded, color: palette.subText),
             ),
           ),
         ],

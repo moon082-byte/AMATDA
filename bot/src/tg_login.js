@@ -39,7 +39,7 @@ export async function telegramLogin(body, env) {
   const tgId = await verifyInitData(body?.initData, env.BOT_TOKEN, Date.now());
   if (!tgId) throw new HttpError(401, '텔레그램 확인에 실패했어요. 알림의 버튼을 다시 눌러 주세요.');
   const user = await env.DB.prepare(
-    `SELECT u.id, u.email, u.name, u.picture FROM links l JOIN users u ON u.id = l.user_id
+    `SELECT u.id, u.email, u.name, u.picture, u.terms_version FROM links l JOIN users u ON u.id = l.user_id
      WHERE l.chat_id = ? ORDER BY l.created_at DESC LIMIT 1`,
   ).bind(tgId).first();
   if (!user) {

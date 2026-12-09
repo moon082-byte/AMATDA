@@ -13,6 +13,8 @@ crons = ["* * * * *"]
 
 # 앱(GitHub Pages)에서만 봇 서버를 호출할 수 있게 한다
 [vars]
+# 가입 방식: invite = 허용 이메일만 (관리자 화면에서 추가), open = 누구나 구글 계정으로 가입
+SIGNUP_MODE = "invite"
 ALLOWED_ORIGINS = "https://moon082-byte.github.io"
 # 알림의 [앱에서 보기]로 열 앱 주소 (프로젝트 알림)
 APP_URL = "https://moon082-byte.github.io/AMATDA/"

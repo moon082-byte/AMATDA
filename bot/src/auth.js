@@ -14,6 +14,7 @@ import { pkceChallenge, randomToken, sha256Hex } from './crypto.js';
 import { putState, takeState } from './db.js';
 import { HttpError, redirect, text } from './http.js';
 import { SESSION_IDLE_MS, checkIdClaims, decodeJwtPayload, safeReturnTo } from './logic.js';
+import { termsAgreed } from './terms.js';
 
 const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
@@ -89,7 +90,7 @@ export async function exchangeLogin(body, env) {
   const row = await takeState(env, typeof body?.code === 'string' ? body.code : '', 'login');
   if (!row) throw new HttpError(401, '로그인 코드가 만료됐어요. 다시 로그인해 주세요.');
   const token = await createSession(env, row.user_id);
-  const user = await env.DB.prepare('SELECT id, email, name, picture FROM users WHERE id = ?')
+  const user = await env.DB.prepare('SELECT id, email, name, picture, terms_version FROM users WHERE id = ?')
     .bind(row.user_id).first();
   return { token, user: publicUser(env, user) };
 }
@@ -111,7 +112,7 @@ export async function requireUser(request, env) {
   const hash = await sha256Hex(m[1]);
   const row = await env.DB.prepare(
     `SELECT s.last_used_at, s.created_at AS session_created_at, s.pin_ok_at,
-            u.id, u.email, u.name, u.picture, u.pin_hash,
+            u.id, u.email, u.name, u.picture, u.pin_hash, u.terms_version,
             EXISTS (SELECT 1 FROM allowed_emails a WHERE a.email = lower(u.email)) AS allowed
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
   ).bind(hash).first();
@@ -130,7 +131,7 @@ export async function logout(user, env) {
   await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(user.sessionHash).run();
 }
 
-/** 앱에 보여줄 사용자 정보. owner면 예전 기기 데이터를 가져올 수 있다. */
+/** 앱에 보여줄 사용자 정보. owner면 예전 기기 데이터를 가져올 수 있다. termsAgreed가 false면 앱이 동의 화면을 띄운다. */
 export function publicUser(env, u) {
   return {
     id: u.id,
@@ -138,6 +139,7 @@ export function publicUser(env, u) {
     name: u.name ?? '',
     picture: u.picture ?? '',
     owner: isOwner(env, u.email),
+    termsAgreed: termsAgreed(u),
   };
 }
 

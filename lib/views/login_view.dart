@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../config/bot_config.dart';
 import '../services/auth_service.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_typography.dart';
+import '../utils/links.dart';
 
 /// 로그인 화면. 로그인하지 않으면 앱의 다른 화면과 데이터에 접근할 수 없다.
 /// [checking]이면 저장된 로그인을 확인하는 중이라 버튼 대신 진행 표시를 보여준다.
@@ -66,9 +68,23 @@ class LoginView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                '등록된 계정만 사용할 수 있어요.\n같은 계정으로 로그인하면 휴대폰과 PC의 데이터가 함께 맞춰져요.',
+                '같은 계정으로 로그인하면 휴대폰과 PC의 데이터가 함께 맞춰져요.',
                 textAlign: TextAlign.center,
                 style: text.micro.copyWith(color: palette.subText),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => openExternalLink(context, kTermsUrl),
+                    child: const Text('이용약관'),
+                  ),
+                  Text('·', style: text.micro.copyWith(color: palette.subText)),
+                  TextButton(
+                    onPressed: () => openExternalLink(context, kPrivacyUrl),
+                    child: const Text('개인정보처리방침'),
+                  ),
+                ],
               ),
             ],
           ),

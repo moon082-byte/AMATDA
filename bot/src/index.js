@@ -23,6 +23,7 @@
 // - POST /api/reminders/ack                   끈질긴 알림 끄기 (앱의 [앱에서 보기]로 연 경우)
 // 텔레그램
 // - POST /telegram/webhook, GET /setup, GET /api/info
+// - POST /api/account/consent, /api/account/delete   약관 동의, 회원 탈퇴 (account.js)
 // 운영 (ops.js)
 // - GET /api/health                           가동 확인 (cron이 5분 안에 돌았는지). 서버 오류·cron 실패는 관리자 텔레그램으로
 // - 1분마다(cron) 시각이 된 알림을 텔레그램(끈질긴 알림은 nag.js)과 푸시 구독 기기(push.js)로 보낸다
@@ -31,6 +32,7 @@
 //            VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (푸시, 없으면 푸시만 꺼짐)
 //            D1 바인딩 DB, 변수 ALLOWED_ORIGINS(쉼표로 구분)
 
+import { accountRoute } from './account.js';
 import { adminRoute } from './admin.js';
 import { exchangeLogin, finishLogin, logout, publicUser, requireUser, startLogin } from './auth.js';
 import { HttpError, cors, json, readJson, text } from './http.js';
@@ -112,6 +114,8 @@ async function route(request, env, ctx) {
   }
   const adminReply = await adminRoute(path, method, user, request, env, url);
   if (adminReply) return reply(adminReply);
+  const accountReply = await accountRoute(path, method, user, request, env, ctx);
+  if (accountReply) return reply(...accountReply);
   if (path === '/api/sync' && method === 'POST') return reply(await sync(user, await readJson(request), env, ctx));
 
   const notionReply = await notionRoute(path, method, user, request, env, ctx);

@@ -34,6 +34,7 @@ class FakeServer {
   // ---- 허용 이메일 (bot/src/admin.js) ----
   final allowed = <String>[];
   bool freshLogin = false;
+  bool accountDeleted = false;
   String? resetCode;
   int now() => DateTime.now().millisecondsSinceEpoch;
 
@@ -72,6 +73,11 @@ class FakeServer {
     if (path == '/api/reminders') return ok({'ok': true});
     if (path == '/api/telegram/code') return ok({'code': 'c'});
     if (path == '/api/sync') return ok(_sync(body as Map<String, dynamic>));
+    if (path == '/api/account/consent') return ok({'ok': user['termsAgreed'] = true});
+    if (path == '/api/account/delete') {
+      if (body['confirm'] != '탈퇴') return reply(400, {'error': "'탈퇴'를 입력해 주세요"});
+      return ok({'ok': accountDeleted = true});
+    }
     if (path == '/admin/allowed-emails') {
       if (user['owner'] != true) return reply(403, {'error': '관리자만 쓸 수 있어요'});
       if (req.method == 'POST') allowed.add((body['email'] as String).toLowerCase());

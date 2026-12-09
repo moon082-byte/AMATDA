@@ -141,6 +141,11 @@ PR에서는 `bot-test.yml`이 테스트와 배포 묶음 확인(`--dry-run`)만 
 되돌리기: `npx wrangler rollback` (직전 버전으로), 또는 Cloudflare 대시보드 → Workers → amatda-bot → Deployments.
 DB는 Cloudflare D1의 시점 복원(Time Travel)으로 되돌립니다: `npx wrangler d1 time-travel restore amatda-bot --timestamp=<시각>`.
 
+## 가입 방식·약관
+- `wrangler.toml`의 `SIGNUP_MODE`: `invite`(기본)면 허용 이메일만, `open`이면 누구나 구글 계정으로 가입합니다. 바꾼 뒤 main에 머지하면 자동 배포됩니다.
+- 이용약관·개인정보처리방침은 `web/terms.html`, `web/privacy.html` (앱 주소 뒤에 붙여 로그인 없이 열림).
+- 약관 내용을 크게 바꾸면 `src/terms.js`의 `TERMS_VERSION`과 앱의 `kTermsVersion`(`lib/config/bot_config.dart`)을 함께 올립니다. 모든 사용자가 다음에 앱을 열 때 다시 동의합니다.
+
 ## 운영 감시
 - **오류 알림:** 서버 오류(500)나 1분 작업(cron) 실패가 생기면 관리자(`OWNER_EMAIL`) 계정에 연결된 텔레그램으로 알립니다.
   같은 종류는 10분에 한 번만, 그사이 생긴 건수와 함께 알립니다 (`src/ops.js`).
@@ -186,6 +191,8 @@ DB는 Cloudflare D1의 시점 복원(Time Travel)으로 되돌립니다: `npx wr
 | `GET /setup` | 텔레그램 웹훅·명령어 등록 (여러 번 호출해도 안전) |
 | `GET /api/info` | 봇 아이디·이름 확인 |
 | `GET /api/health` | 가동 확인: cron이 5분 안에 돌았으면 200, 아니면 503 |
+| `POST /api/account/consent` | 이용약관·개인정보 수집 동의 (`{"version":1,"agree":true}`) 🔒 |
+| `POST /api/account/delete` | 회원 탈퇴: 계정과 데이터 모두 삭제, 팀장인 방은 팀원에게 넘김 (`{"confirm":"탈퇴"}`) 🔒 |
 
 🔒 `Authorization: Bearer <로그인 토큰>`이 필요합니다. PIN을 켠 계정은 그 로그인에서 PIN을 확인하기 전까지
 `/api/...` 요청이 `423`(`pinRequired: true`)으로 거부됩니다.
