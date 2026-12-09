@@ -1,12 +1,10 @@
-# 텔레그램 알림봇(bot/) 코드가 바뀌면 단위 테스트를 돌린다
+# 텔레그램 알림봇(bot/) 코드가 바뀌면 단위 테스트를 돌리고, 배포용 묶음이 만들어지는지 확인한다
+# (main에 머지된 뒤의 테스트·배포는 deploy-bot.yml이 한다)
 name: Bot test
 
 on:
-  push:
-    branches: [main]
-    paths: ['bot/**']
   pull_request:
-    paths: ['bot/**']
+    paths: ['bot/**', '.github/workflows/bot-test.yml', '.github/workflows/deploy-bot.yml']
 
 jobs:
   test:
@@ -19,4 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24 # 테스트가 Node 내장 SQLite(node:sqlite)를 쓴다
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+      - run: npm ci
       - run: npm test
+      - name: Build check
+        run: npx wrangler deploy --dry-run --outdir dist
