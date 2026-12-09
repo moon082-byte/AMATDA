@@ -75,17 +75,19 @@ class Routine {
   /// "매일", "평일", "주말", "월·수·금"
   String get repeatLabel => repeatLabelOf(weekdays);
 
-  /// [day]의 완료 여부를 바꾼 루틴 (오래된 완료 기록은 정리한다)
+  /// [day]의 완료 여부를 바꾼 루틴 (오래된 완료 기록은 정리한다).
+  /// 켤지 끌지는 정리하기 전 기록으로 정한다: [day]가 오래된 날이어도 완료였으면 끈다.
   Routine toggledOn(DateTime day) {
     final key = dayKey(day);
+    final wasDone = doneDates.contains(key);
     final oldest = dayKey(
       DateTime.now().subtract(const Duration(days: keepDoneDays)),
     );
     final next = {
       for (final d in doneDates)
-        if (d.compareTo(oldest) >= 0) d,
+        if (d != key && d.compareTo(oldest) >= 0) d,
     };
-    if (!next.remove(key)) next.add(key);
+    if (!wasDone) next.add(key);
     return _copy(doneDates: next);
   }
 
