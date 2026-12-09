@@ -120,9 +120,8 @@ async function pushOne(env, table, row, budget) {
   }
 }
 
-/** 반영할 항목을 노션에 보낸다 ([userId]를 주면 그 계정만) */
-export async function syncNotion(env, userId = null) {
-  const budget = { left: NOTION_BUDGET };
+/** 반영할 항목을 노션에 보낸다 ([userId]를 주면 그 계정만). 1분 작업은 함께 쓰는 [budget](budget.js)을 넘긴다 */
+export async function syncNotion(env, userId = null, budget = { left: NOTION_BUDGET }) {
   const done = new Set();
   try {
     for (const table of ['memos', 'tasks']) {

@@ -1,6 +1,7 @@
 // 프로젝트 리마인더: 팀장이 프로젝트에 건 알림 시각(최대 5개)
 // 시각이 되면(1분마다 cron) 팀장과 그 프로젝트에 진행 중 업무가 있는 담당자에게 알린다.
 
+import { sendBudget } from './budget.js';
 import { HttpError } from './http.js';
 import { STALE_MS } from './logic.js';
 import { notifyUsers } from './notify.js';
@@ -43,7 +44,7 @@ export async function remindersByProject(env, roomId) {
 }
 
 /** 시각이 된 프로젝트 리마인더를 보낸다 (마감이 12시간 넘게 지난 것은 건너뛴다) */
-export async function sendDueProjectReminders(env) {
+export async function sendDueProjectReminders(env, budget = sendBudget(env)) {
   const now = Date.now();
   const { results } = await env.DB.prepare(
     `SELECT pr.project_id, pr.fire_at, p.name AS project_name, r.id AS room_id, r.name AS room_name, r.leader_id
@@ -51,6 +52,7 @@ export async function sendDueProjectReminders(env) {
      WHERE pr.sent = 0 AND pr.fire_at <= ?1 ORDER BY pr.fire_at LIMIT ${SEND_LIMIT}`,
   ).bind(now).all();
   for (const row of results) {
+    if (budget.left <= 0) break; // 남은 것은 다음 1분에
     await env.DB.prepare('UPDATE project_reminders SET sent = 1 WHERE project_id = ? AND fire_at = ?')
       .bind(row.project_id, row.fire_at).run();
     if (row.fire_at < now - STALE_MS) continue;
@@ -62,6 +64,6 @@ export async function sendDueProjectReminders(env) {
       title: '프로젝트 리마인더',
       body: `${row.room_name}방 - ${row.project_name} · 남은 업무 ${open.length}개`,
       target: `project:${row.room_id}`,
-    });
+    }, null, budget);
   }
 }

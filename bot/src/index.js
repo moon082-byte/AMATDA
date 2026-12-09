@@ -26,29 +26,35 @@
 // - POST /api/account/consent, /api/account/delete   약관 동의, 회원 탈퇴 (account.js)
 // 운영 (ops.js)
 // - GET /api/health                           가동 확인 (cron이 5분 안에 돌았는지). 서버 오류·cron 실패는 관리자 텔레그램으로
-// - 1분마다(cron) 시각이 된 알림을 텔레그램(끈질긴 알림은 nag.js)과 푸시 구독 기기(push.js)로 보낸다
+// - 1분마다(cron) 시각이 된 알림을 텔레그램(reminder_send.js, 끈질긴 알림은 nag.js)과 푸시 구독 기기(push_send.js)로
+//   보낸다. 외부 호출 예산은 budget.js, 지난 기록 정리는 매시 정각(cleanup.js)
+// - 요청 횟수 제한: IP·계정마다 (ratelimit.js)
 //
 // 필요한 설정: 비밀값 BOT_TOKEN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ALLOWED_EMAILS, OWNER_EMAIL, PIN_PEPPER,
 //            VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (푸시, 없으면 푸시만 꺼짐)
 //            D1 바인딩 DB, 변수 ALLOWED_ORIGINS(쉼표로 구분)
 
 import { accountRoute } from './account.js';
+import { cleanupHourly } from './cleanup.js';
 import { adminRoute } from './admin.js';
 import { exchangeLogin, finishLogin, logout, publicUser, requireUser, startLogin } from './auth.js';
 import { HttpError, cors, json, readJson, text } from './http.js';
 import { inboxRoute } from './inbox.js';
-import { disablePin, pinStatus, resetPin, sendResetCode, setPin, verifyPin } from './pin.js';
+import { pinRoute } from './pin_routes.js';
 import { profileRoute } from './profile.js';
 import { projectItemRoute } from './project_items.js';
 import { recordOverdueInbox, sendProjectOverdue } from './project_overdue.js';
 import { sendDueProjectReminders } from './project_reminders.js';
 import { projectRoomRoute } from './project_rooms.js';
-import { pushRoute, sendDuePushes } from './push.js';
+import { pushRoute } from './push.js';
+import { sendDuePushes } from './push_send.js';
+import { limitPublic, limitUser } from './ratelimit.js';
+import { sendDueReminders } from './reminder_send.js';
 import { sync } from './sync.js';
 import { notionRoute } from './notion_routes.js';
 import { errorCode, health, reportError, runCron } from './ops.js';
 import { syncNotion } from './notion_push.js';
-import { sendDueReminders, webhook } from './telegram.js';
+import { webhook } from './telegram.js';
 import { botInfo, setup } from './tg_setup.js';
 import { telegramLogin } from './tg_login.js';
 import { telegramRoute } from './tg_routes.js';
@@ -68,12 +74,13 @@ export default {
     }
   },
 
-  async scheduled(_event, env, ctx) {
-    // 차례대로 돌리고, 한 단계가 실패해도 다음 단계는 계속한다 (실패는 관리자에게 알림, ops.js)
+  async scheduled(event, env, ctx) {
+    // 차례대로 돌리며 외부 호출 예산을 앞에서부터 나눠 쓰고, 한 단계가 실패해도 다음 단계는 계속한다 (ops.js)
     ctx.waitUntil(runCron(env, [
       ['텔레그램 알림', sendDueReminders], ['푸시 알림', sendDuePushes],
       ['프로젝트 알림', sendDueProjectReminders], ['기한 지남 알림', sendProjectOverdue],
-      ['기한 지남 알림함', recordOverdueInbox], ['노션 보내기', (e) => syncNotion(e)],
+      ['기한 지남 알림함', recordOverdueInbox], ['노션 보내기', (e, budget) => syncNotion(e, null, budget)],
+      ['정리', (e) => cleanupHourly(e, event.scheduledTime)],
     ]));
   },
 };
@@ -84,6 +91,7 @@ async function route(request, env, ctx) {
   const method = request.method;
   const reply = (body, status = 200) => json(body, status, request, env);
   if (method === 'OPTIONS') return cors(new Response(null, { status: 204 }), request, env);
+  await limitPublic(request, env, path); // 요청 횟수 제한 (ratelimit.js)
 
   if (path === '/') return text('아맞다 서버가 동작 중이에요');
   if (path === '/setup' && method === 'GET') return setup(url, env);
@@ -99,6 +107,7 @@ async function route(request, env, ctx) {
 
   // ---- 여기부터는 로그인 필요 ----
   const user = await requireUser(request, env);
+  await limitUser(env, user, path, method);
   if (path === '/auth/me' && method === 'GET') return reply({ user: publicUser(env, user) });
   if (path === '/auth/logout' && method === 'POST') {
     await logout(user, env);
@@ -133,16 +142,4 @@ async function route(request, env, ctx) {
   const itemReply = await projectItemRoute(path, method, user, request, env, ctx);
   if (itemReply) return reply(...itemReply);
   return reply({ error: '없는 주소예요' }, 404);
-}
-
-async function pinRoute(path, method, user, request, env) {
-  if (!env.PIN_PEPPER) throw new HttpError(503, 'PIN 설정(PIN_PEPPER)이 아직 없어요');
-  const body = method === 'GET' || path === '/auth/pin/reset/send' ? null : await readJson(request);
-  if (path === '/auth/pin' && method === 'GET') return pinStatus(user, env);
-  if (path === '/auth/pin' && method === 'PUT') return setPin(user, body, env);
-  if (path === '/auth/pin' && method === 'DELETE') return disablePin(user, body, env);
-  if (path === '/auth/pin/verify' && method === 'POST') return verifyPin(user, body, env);
-  if (path === '/auth/pin/reset/send' && method === 'POST') return sendResetCode(user, env);
-  if (path === '/auth/pin/reset' && method === 'POST') return resetPin(user, body, env);
-  throw new HttpError(404, '없는 주소예요');
 }

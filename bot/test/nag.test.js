@@ -4,7 +4,8 @@ import { sha256Hex } from '../src/crypto.js';
 import { replaceReminders } from '../src/db.js';
 import worker from '../src/index.js';
 import { NAG_MAX_REPEATS, afterSend, nagKeyboard, nagText } from '../src/nag.js';
-import { sendDueReminders, webhook, webhookSecret } from '../src/telegram.js';
+import { sendDueReminders } from '../src/reminder_send.js';
+import { webhook, webhookSecret } from '../src/telegram.js';
 import { telegramRoute } from '../src/tg_routes.js';
 import { fakeD1 } from './support/d1.js';
 

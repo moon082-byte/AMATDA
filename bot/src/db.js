@@ -36,7 +36,8 @@ export async function unlinkCodes(env, codes) {
  */
 export async function replaceReminders(env, code, items) {
   const { results } = await env.DB.prepare(
-    'SELECT key, sent, push_sent, acked, repeats, next_at FROM reminders WHERE code = ? AND (sent = 1 OR push_sent = 1)',
+    `SELECT key, sent, push_sent, acked, repeats, next_at, claimed_at, push_claimed_at FROM reminders
+     WHERE code = ? AND (sent = 1 OR push_sent = 1 OR claimed_at IS NOT NULL OR push_claimed_at IS NOT NULL)`,
   ).bind(code).all();
   const sent = new Map(results.map((r) => [r.key, r]));
   const ackIds = await Promise.all(items.map((i) => ackIdFor(env, code, i.key)));
@@ -52,14 +53,19 @@ export async function replaceReminders(env, code, items) {
     acked: sent.get(i.key)?.acked ?? 0,
     repeats: sent.get(i.key)?.repeats ?? 0,
     next_at: sent.get(i.key)?.next_at ?? null,
+    // 보내는 중에 일정을 다시 올려도 '보내는 중' 표시는 남긴다 (claim.js)
+    claimed_at: sent.get(i.key)?.claimed_at ?? null,
+    push_claimed_at: sent.get(i.key)?.push_claimed_at ?? null,
   }));
   await env.DB.batch([
     env.DB.prepare('DELETE FROM reminders WHERE code = ?').bind(code),
     env.DB.prepare(
-      `INSERT INTO reminders (code, key, fire_at, due_at, text, buttons, ack_id, sent, push_sent, acked, repeats, next_at)
+      `INSERT INTO reminders (code, key, fire_at, due_at, text, buttons, ack_id, sent, push_sent, acked, repeats, next_at,
+                              claimed_at, push_claimed_at)
        SELECT ?1, j.value ->> 'key', j.value ->> 'fire_at', j.value ->> 'due_at',
               j.value ->> 'text', j.value ->> 'buttons', j.value ->> 'ack_id', j.value ->> 'sent',
-              j.value ->> 'push_sent', j.value ->> 'acked', j.value ->> 'repeats', j.value ->> 'next_at'
+              j.value ->> 'push_sent', j.value ->> 'acked', j.value ->> 'repeats', j.value ->> 'next_at',
+              j.value ->> 'claimed_at', j.value ->> 'push_claimed_at'
        FROM json_each(?2) AS j`,
     ).bind(code, JSON.stringify(rows)),
   ]);
@@ -69,7 +75,7 @@ export async function replaceReminders(env, code, items) {
 export async function markDelivered(env, rows) {
   if (!rows.length) return;
   await env.DB.prepare(
-    `UPDATE reminders SET sent = 1, repeats = j.value ->> 'repeats', next_at = j.value ->> 'next_at'
+    `UPDATE reminders SET sent = 1, repeats = j.value ->> 'repeats', next_at = j.value ->> 'next_at', claimed_at = NULL
      FROM json_each(?1) AS j
      WHERE j.value ->> 'code' = reminders.code AND j.value ->> 'key' = reminders.key`,
   ).bind(JSON.stringify(rows)).run();

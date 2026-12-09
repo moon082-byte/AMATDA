@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { sha256Hex } from '../src/crypto.js';
 import { replaceReminders } from '../src/db.js';
 import worker from '../src/index.js';
-import { sendDueReminders } from '../src/telegram.js';
+import { sendDueReminders } from '../src/reminder_send.js';
 import { fakeD1 } from './support/d1.js';
 
 let env;
