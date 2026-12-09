@@ -45,21 +45,24 @@ class AppPage extends StatelessWidget {
           scrolledUnderElevation: 0,
           automaticallyImplyLeading: false,
           leadingWidth: 64,
-          leading: Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: IconButton(
-              onPressed: () => Navigator.maybePop(context),
-              tooltip: closeIcon ? '닫기' : '뒤로',
-              iconSize: 24,
-              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-              icon: Icon(
-                closeIcon
-                    ? Icons.close_rounded
-                    : Icons.arrow_back_ios_new_rounded,
-                color: palette.titleText,
-              ),
-            ),
-          ),
+          // 되돌아갈 화면이 없으면(PC 오른쪽 칸의 기본 화면 등) 뒤로 버튼을 숨긴다
+          leading: !Navigator.canPop(context)
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: IconButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    tooltip: closeIcon ? '닫기' : '뒤로',
+                    iconSize: 24,
+                    style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                    icon: Icon(
+                      closeIcon
+                          ? Icons.close_rounded
+                          : Icons.arrow_back_ios_new_rounded,
+                      color: palette.titleText,
+                    ),
+                  ),
+                ),
           title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
           actions: [...actions, const SizedBox(width: 8)],
         ),

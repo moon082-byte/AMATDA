@@ -4,6 +4,7 @@ import '../services/push_service.dart';
 import '../services/telegram_link.dart';
 import '../utils/maybe_provider.dart';
 import '../views/connect_setup_view.dart';
+import 'phone_frame.dart';
 
 /// 닉네임 다음 관문: 알림 받을 곳(시스템 알림·텔레그램)을 하나도 연결하지 않았으면 연결 안내를 한 번 보여준다.
 /// 새 계정과, 아직 아무것도 연결하지 않은 기존 계정이 대상이다. 넘기거나 시작하면 이 계정에서 다시 보이지 않는다.
@@ -53,8 +54,11 @@ class _ConnectGateState extends State<ConnectGate> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     // 앱 화면(Navigator) 밖이라 확인창·안내가 쓸 Navigator로 감싼다
-    return Navigator(
-      onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => ConnectSetupView(onDone: _finish)),
+    return NarrowFrame(
+      child: Navigator(
+        onGenerateRoute: (_) =>
+            MaterialPageRoute(builder: (_) => ConnectSetupView(onDone: _finish)),
+      ),
     );
   }
 }

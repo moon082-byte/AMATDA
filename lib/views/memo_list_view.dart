@@ -11,6 +11,7 @@ import '../utils/memo_actions.dart';
 import '../utils/refresh_all.dart';
 import '../widgets/common/empty_state.dart';
 import '../widgets/memo_tile.dart';
+import '../widgets/two_pane.dart';
 import 'memo_edit_page.dart';
 
 /// [메모] 탭: 최근에 고친 메모부터. [새 메모]로 쓰고, 누르면 고치고, 밀어서 지운다.
@@ -19,13 +20,7 @@ class MemoListView extends StatelessWidget {
   const MemoListView({super.key});
 
   static Future<void> _open(BuildContext context, [Memo? memo]) =>
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => MemoEditPage(memo: memo),
-        ),
-      );
+      openPage(context, MemoEditPage(memo: memo), fullscreenDialog: true);
 
   @override
   Widget build(BuildContext context) {
