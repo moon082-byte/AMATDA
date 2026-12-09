@@ -8,6 +8,7 @@ import 'package:flutter_application_amatda/models/memo.dart';
 import 'package:flutter_application_amatda/providers/memo_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/prefs.dart';
 
 Future<void> _boot(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
@@ -38,7 +39,7 @@ void main() {
     expect(find.text('아직 메모가 없어요'), findsOneWidget);
     _memos(tester).addMemo(_memo('old', title: '예전 메모', at: DateTime(2026, 1, 1)));
 
-    await _tap(tester, find.text('새 메모'));
+    await _tap(tester, find.widgetWithText(FloatingActionButton, '새 메모'));
     await _tap(tester, find.text('저장'));
     expect(find.text('제목이나 내용을 적어 주세요'), findsOneWidget, reason: '빈 메모는 저장하지 않는다');
     await tester.enterText(find.byType(TextField).at(0), '회의 아이디어');
@@ -110,7 +111,7 @@ void main() {
   });
 
   test('메모는 계정 저장소에 저장했다가 다시 읽는다', () async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(introDone({}));
     final store = await LocalStore.open();
     MemoProvider(store: store).addMemo(_memo('m1', title: '저장된 메모'));
     expect(MemoProvider(store: store).memos.single.title, '저장된 메모');

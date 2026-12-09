@@ -27,7 +27,7 @@ class PushNotificationTile extends StatelessWidget {
     }
     final palette = context.palette;
     final button = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(64, 36)),
+      minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

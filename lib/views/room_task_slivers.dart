@@ -34,10 +34,12 @@ class RoomTaskSlivers extends StatelessWidget {
         paddedSliver([
           SectionHeader(title: '체크리스트', count: activeTasks.length),
           if (activeTasks.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.task_alt_rounded,
               title: '완료하지 않은 할 일이 없어요',
-              message: '아래 버튼으로 새 할 일을 추가해 보세요',
+              message: '이 업무방에 새 할 일을 추가해 보세요',
+              actionLabel: '할 일 추가',
+              onAction: () => openAddTask(context, roomId),
             ),
         ]),
         SliverPadding(

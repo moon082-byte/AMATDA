@@ -9,6 +9,7 @@ import 'package:flutter_application_amatda/models/task_item.dart';
 import 'package:flutter_application_amatda/services/auth_service.dart';
 import 'package:flutter_application_amatda/services/launch_link.dart';
 import 'support/fake_server.dart';
+import 'support/prefs.dart';
 
 const _ack = 'abababababababababababab';
 
@@ -19,7 +20,7 @@ Future<(LocalStore, AuthService)> _auth(FakeServer server) async {
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(introDone({}));
     debugSetLaunchTarget(null);
   });
 

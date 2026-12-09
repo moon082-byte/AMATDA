@@ -108,10 +108,12 @@ class _ProjectListViewState extends State<ProjectListView> {
               else ...[
                 for (final invite in data.invites) ProjectInviteCard(invite: invite, onAnswer: _answer),
                 if (data.rooms.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.groups_rounded,
                     title: '참여 중인 프로젝트방이 없어요',
-                    message: '[방 만들기]로 팀원을 초대해 함께 업무를 나눠 보세요',
+                    message: '방을 만들고 팀원을 초대해 함께 업무를 나눠 보세요',
+                    actionLabel: '방 만들기',
+                    onAction: () => _open(const ProjectRoomForm(), fullscreen: true),
                   ),
                 for (final room in data.rooms)
                   ProjectRoomTile(

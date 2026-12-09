@@ -57,10 +57,12 @@ class MemoListView extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               if (memos.isEmpty)
-                const EmptyState(
+                EmptyState(
                   icon: Icons.sticky_note_2_rounded,
                   title: '아직 메모가 없어요',
-                  message: '[새 메모]로 떠오른 생각을 적어 두세요',
+                  message: '떠오른 생각을 적어 두세요',
+                  actionLabel: '새 메모',
+                  onAction: () => _open(context),
                 ),
               for (final memo in memos)
                 MemoTile(

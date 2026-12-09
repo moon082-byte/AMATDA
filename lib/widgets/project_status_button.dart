@@ -11,7 +11,7 @@ class ProjectStatusButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(56, 34)),
+      minimumSize: WidgetStatePropertyAll(Size(56, 44)),
       padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
     );
     final child = Text(label, style: const TextStyle(fontSize: 13));

@@ -7,6 +7,7 @@ import 'package:flutter_application_amatda/providers/room_provider.dart';
 import 'package:flutter_application_amatda/services/auth_service.dart';
 import 'package:provider/provider.dart';
 import 'support/fake_server.dart';
+import 'support/prefs.dart';
 
 Future<(LocalStore, AuthService)> _auth(FakeServer server) async {
   final store = await LocalStore.open();
@@ -17,7 +18,7 @@ const _session = '{"token":"tok","user":{"id":"u_1","email":"moondaniel082@gmail
     '"name":"문","picture":"","owner":true}}';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => SharedPreferences.setMockInitialValues(introDone({})));
 
   group('로그인 상태', () {
     test('구글에서 돌아온 일회용 코드를 토큰으로 바꾸고 저장한다', () async {
@@ -42,15 +43,15 @@ void main() {
     });
 
     test('저장된 로그인은 오프라인이어도 유지되고, 서버가 거부하면 로그아웃된다', () async {
-      SharedPreferences.setMockInitialValues({'session_v1': _session});
+      SharedPreferences.setMockInitialValues(introDone({'session_v1': _session}));
       final server = FakeServer()..offline = true;
       final (_, auth) = await _auth(server);
       await auth.init();
       expect(auth.status, AuthStatus.signedIn);
 
-      SharedPreferences.setMockInitialValues({
+      SharedPreferences.setMockInitialValues(introDone({
         'session_v1': _session.replaceFirst('"tok"', '"old"'),
-      });
+      }));
       final (store, expired) = await _auth(FakeServer());
       await expired.init();
       expect(expired.status, AuthStatus.signedOut);
@@ -58,7 +59,7 @@ void main() {
     });
 
     test('로그아웃하면 저장된 로그인을 지운다', () async {
-      SharedPreferences.setMockInitialValues({'session_v1': _session});
+      SharedPreferences.setMockInitialValues(introDone({'session_v1': _session}));
       final (store, auth) = await _auth(FakeServer());
       await auth.init();
       await auth.signOut();

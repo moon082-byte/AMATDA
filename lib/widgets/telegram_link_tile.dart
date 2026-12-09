@@ -49,7 +49,7 @@ class TelegramLinkTile extends StatelessWidget {
     final palette = context.palette;
     final link = context.watch<TelegramLink>();
     final buttonStyle = FilledButton.styleFrom(
-      minimumSize: const Size(64, 36),
+      minimumSize: const Size(64, 44),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

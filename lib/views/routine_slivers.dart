@@ -58,7 +58,9 @@ class RoutineSlivers extends StatelessWidget {
         EmptyState(
           icon: Icons.repeat_rounded,
           title: roomId == null ? '아직 루틴이 없어요' : '이 업무방에 연결된 루틴이 없어요',
-          message: '아래 추가 버튼으로 매일·매주 반복할 습관을 만들어 보세요',
+          message: '매일·매주 반복할 습관을 만들어 보세요',
+          actionLabel: '루틴 만들기',
+          onAction: () => openAddRoutine(context, roomId),
         ),
       ]);
     }
