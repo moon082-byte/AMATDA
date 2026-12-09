@@ -1,0 +1,69 @@
+# main에 봇 서버(bot/) 변경이 머지되면: 테스트 → DB 마이그레이션(아직 적용 안 한 것만) → 서버 배포 → 응답 확인
+# 필요한 저장소 비밀값 (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  "Edit Cloudflare Workers" 템플릿 + 계정 권한 D1 편집
+#   CLOUDFLARE_ACCOUNT_ID Cloudflare 계정 ID
+name: Deploy bot server
+
+on:
+  push:
+    branches: [main]
+    paths: ['bot/**', '.github/workflows/deploy-bot.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 배포는 하나씩. 진행 중인 배포는 취소하지 않는다 (마이그레이션 도중에 멈추지 않도록)
+concurrency:
+  group: bot-deploy
+  cancel-in-progress: false
+
+env:
+  SERVER_URL: https://amatda-bot.amatda.workers.dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::저장소 비밀값 CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID를 먼저 등록해 주세요 (bot/README.md의 '자동 배포')"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # 테스트가 Node 내장 SQLite(node:sqlite)를 쓴다
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+
+      # 표를 먼저 바꾸고 코드를 배포한다 (마이그레이션은 칸·표 추가만 하므로 예전 코드도 그대로 동작)
+      - name: Apply DB migrations
+        run: npx wrangler d1 migrations apply amatda-bot --remote
+
+      - name: Deploy
+        run: npx wrangler deploy
+
+      - name: Check server
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "$SERVER_URL/api/info" | grep -q username; then
+              echo "서버 응답 확인"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::배포 뒤 서버가 응답하지 않아요. 'npx wrangler rollback'으로 이전 버전으로 되돌릴 수 있어요"
+          exit 1

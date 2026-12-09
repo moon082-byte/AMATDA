@@ -1,0 +1,24 @@
+# 15분마다 서버가 응답하는지, 1분 작업(cron)이 돌고 있는지, 웹앱이 열리는지 확인한다.
+# 실패하면 GitHub이 메일로 알려 준다 (GitHub 설정 → Notifications → Actions에서 실패 알림 켜기).
+# 참고: 저장소에 60일 동안 커밋이 없으면 GitHub이 예약 실행을 멈춘다 (Actions 탭에서 다시 켤 수 있다).
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 잠깐 끊긴 것은 넘어가도록 20초 간격으로 두 번 더 확인한다
+      - name: Server and cron
+        run: curl -fsS --retry 2 --retry-delay 20 --retry-all-errors https://amatda-bot.amatda.workers.dev/api/health
+
+      - name: Web app
+        run: curl -fsS --retry 2 --retry-delay 20 --retry-all-errors -o /dev/null https://moon082-byte.github.io/AMATDA/build.json

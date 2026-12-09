@@ -23,6 +23,8 @@
 // - POST /api/reminders/ack                   끈질긴 알림 끄기 (앱의 [앱에서 보기]로 연 경우)
 // 텔레그램
 // - POST /telegram/webhook, GET /setup, GET /api/info
+// 운영 (ops.js)
+// - GET /api/health                           가동 확인 (cron이 5분 안에 돌았는지). 서버 오류·cron 실패는 관리자 텔레그램으로
 // - 1분마다(cron) 시각이 된 알림을 텔레그램(끈질긴 알림은 nag.js)과 푸시 구독 기기(push.js)로 보낸다
 //
 // 필요한 설정: 비밀값 BOT_TOKEN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ALLOWED_EMAILS, OWNER_EMAIL, PIN_PEPPER,
@@ -42,6 +44,7 @@ import { projectRoomRoute } from './project_rooms.js';
 import { pushRoute, sendDuePushes } from './push.js';
 import { sync } from './sync.js';
 import { notionRoute } from './notion_routes.js';
+import { errorCode, health, reportError, runCron } from './ops.js';
 import { syncNotion } from './notion_push.js';
 import { sendDueReminders, webhook } from './telegram.js';
 import { botInfo, setup } from './tg_setup.js';
@@ -54,16 +57,22 @@ export default {
       return await route(request, env, ctx);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status, request, env);
-      console.error(e);
-      return json({ error: '서버 오류' }, 500, request, env);
+      // 사용자에게 보인 코드로 로그·관리자 알림에서 같은 오류를 찾을 수 있다
+      const code = errorCode();
+      const report = reportError(env, 'http', e, { code, where: `${request.method} ${new URL(request.url).pathname}` });
+      if (ctx?.waitUntil) ctx.waitUntil(report);
+      else await report;
+      return json({ error: `서버 오류가 났어요 (코드: ${code})`, code }, 500, request, env);
     }
   },
 
   async scheduled(_event, env, ctx) {
-    // 무료 요금제의 외부 호출 한도를 넘지 않도록 텔레그램 → 푸시 순서로 차례대로 보낸다
-    ctx.waitUntil(sendDueReminders(env).finally(() => sendDuePushes(env))
-      .finally(() => sendDueProjectReminders(env)).finally(() => sendProjectOverdue(env))
-      .finally(() => recordOverdueInbox(env)).finally(() => syncNotion(env)));
+    // 차례대로 돌리고, 한 단계가 실패해도 다음 단계는 계속한다 (실패는 관리자에게 알림, ops.js)
+    ctx.waitUntil(runCron(env, [
+      ['텔레그램 알림', sendDueReminders], ['푸시 알림', sendDuePushes],
+      ['프로젝트 알림', sendDueProjectReminders], ['기한 지남 알림', sendProjectOverdue],
+      ['기한 지남 알림함', recordOverdueInbox], ['노션 보내기', (e) => syncNotion(e)],
+    ]));
   },
 };
 
@@ -77,6 +86,7 @@ async function route(request, env, ctx) {
   if (path === '/') return text('아맞다 서버가 동작 중이에요');
   if (path === '/setup' && method === 'GET') return setup(url, env);
   if (path === '/api/info' && method === 'GET') return reply(await botInfo(env));
+  if (path === '/api/health' && method === 'GET') return reply(...(await health(env)));
   if (path === '/telegram/webhook' && method === 'POST') return webhook(request, env);
 
   if (path === '/auth/google/start' && method === 'GET') return startLogin(url, env);

@@ -22,3 +22,14 @@ APP_URL = "https://moon082-byte.github.io/AMATDA/"
 binding = "DB"
 database_name = "amatda-bot"
 database_id = "8e78042c-ca97-457d-a00c-37effc983fd7"
+# 마이그레이션 파일 폴더. `npm run db:migrate`(자동 배포도 같음)가 아직 적용하지 않은 파일만 차례로 실행한다
+migrations_dir = "migrations"
+
+# 로그: Cloudflare 대시보드 → Workers → amatda-bot → Logs 에서 검색 (오류 코드로 찾기)
+# 요청마다 남는 기본 기록(invocation_logs)은 끄고, 코드에서 남긴 console 로그만 저장한다 (요청 정보가 쌓이지 않게)
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false

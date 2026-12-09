@@ -114,26 +114,40 @@ npm run logs                 # 배포된 봇 서버 로그 보기
 ```
 
 ### 데이터베이스 변경 반영
-표 구조가 바뀐 버전을 배포할 때는 **배포 전에** 변경분을 한 번 실행합니다.
-(처음 설치하는 경우에는 `npm run db:init`에 이미 포함돼 있어 필요 없습니다.)
+표 구조를 바꿀 때는 `migrations/`에 다음 번호의 파일(예: `0017_xxx.sql`)을 추가합니다.
+main에 머지되면 자동 배포가 **아직 적용하지 않은 파일만** 차례로 적용합니다 (적용 기록은 DB의 `d1_migrations` 표).
+직접 적용할 때는:
 ```bash
-npm run db:migrate           # migrations/0001_reminder_buttons.sql: 링크 버튼 칸 추가
-npm run db:migrate:accounts  # migrations/0002_accounts.sql: 사용자·세션·동기화 표, 계정별 텔레그램 연결
-npm run db:migrate:pin       # migrations/0003_pin.sql: 2차 비밀번호(PIN) 칸
-npm run db:migrate:tgroom    # migrations/0004_tg_room_url.sql: (지금은 쓰지 않는 칸)
-npm run db:migrate:nag       # migrations/0005_nag.sql: 끈질긴 알림 (적용 후 /setup 을 한 번 다시 열어 웹훅 갱신)
-npm run db:migrate:allowed   # migrations/0006_allowed_emails.sql: 관리자 화면의 허용 이메일
-npm run db:migrate:push      # migrations/0007_push.sql: 시스템 알림(Web Push) 구독 표 (위 8단계의 키도 등록)
-npm run db:migrate:profile   # migrations/0008_profile.sql: 프로필(닉네임#태그·사진·자기소개) 칸, 앱 알림함 표
-npm run db:migrate:projects  # migrations/0009_projects.sql: 프로젝트방·팀원·프로젝트·세부업무 표 (팀 공유 데이터)
-npm run db:migrate:projectreminders  # migrations/0010_project_reminders.sql: 프로젝트 리마인더 (팀장이 건 알림 시각)
-npm run db:migrate:taskreview  # migrations/0011_task_review.sql: 세부업무 검토 단계 (진행중 → 검토중 → 최종완료)
-npm run db:migrate:overdue   # migrations/0012_overdue.sql: 기한 지남 (세부업무 미완료 처리, 팀장 기한 경과 알림)
-npm run db:migrate:botdrafts # migrations/0013_bot_drafts.sql: 텔레그램 봇 일정 추가·수정 확인 대기 (적용 후 /setup 을 한 번 다시 열어 명령 메뉴 갱신)
-npm run db:migrate:memos     # migrations/0014_memos.sql: 메모(기기 간 동기화)와 노션 연동 설정
-npm run db:migrate:notiontasks # migrations/0015_notion_tasks.sql: 노션 할일 DB·속성 매핑
-npm run deploy
+npm run db:migrations        # 적용했는지 목록 보기
+npm run db:migrate           # 아직 적용하지 않은 마이그레이션 적용
 ```
+> 기존 DB를 이 방식으로 바꿀 때 **한 번만** `npm run db:baseline`을 실행해 이미 적용한 0001~0015를 기록해 둡니다.
+> (안 하면 자동 배포가 0001부터 다시 실행하려다 실패하고, 배포는 진행되지 않습니다.)
+
+## 자동 배포 (GitHub Actions)
+main에 `bot/` 변경이 머지되면 `.github/workflows/deploy-bot.yml`이 **테스트 → 마이그레이션 → 배포 → 응답 확인**을 합니다.
+PR에서는 `bot-test.yml`이 테스트와 배포 묶음 확인(`--dry-run`)만 합니다.
+
+처음 한 번 준비:
+1. Cloudflare 대시보드 → 프로필 → API Tokens → Create Token → **Edit Cloudflare Workers** 템플릿 선택
+   → 권한에 `Account` · `D1` · `Edit` 추가 → 계정 리소스는 내 계정만 → 만들기
+2. GitHub 저장소 → Settings → Secrets and variables → Actions → New repository secret
+   - `CLOUDFLARE_API_TOKEN`: 1에서 만든 토큰
+   - `CLOUDFLARE_ACCOUNT_ID`: `npx wrangler whoami`에 나오는 Account ID
+3. `npm run db:baseline` (위 '데이터베이스 변경 반영' 참고, 한 번만)
+
+비밀값(`BOT_TOKEN` 등)은 Cloudflare에 저장돼 있어 자동 배포가 건드리지 않습니다. 바꿀 때는 지금처럼 `npx wrangler secret put`을 씁니다.
+
+되돌리기: `npx wrangler rollback` (직전 버전으로), 또는 Cloudflare 대시보드 → Workers → amatda-bot → Deployments.
+DB는 Cloudflare D1의 시점 복원(Time Travel)으로 되돌립니다: `npx wrangler d1 time-travel restore amatda-bot --timestamp=<시각>`.
+
+## 운영 감시
+- **오류 알림:** 서버 오류(500)나 1분 작업(cron) 실패가 생기면 관리자(`OWNER_EMAIL`) 계정에 연결된 텔레그램으로 알립니다.
+  같은 종류는 10분에 한 번만, 그사이 생긴 건수와 함께 알립니다 (`src/ops.js`).
+- **오류 코드:** 사용자에게는 "서버 오류가 났어요 (코드: 7f3a2c)"처럼 보입니다. 같은 코드가 텔레그램 알림과 로그에 남습니다.
+- **로그:** Cloudflare 대시보드 → Workers → amatda-bot → Logs에서 코드로 검색합니다. 실시간으로 보려면 `npm run logs`.
+- **가동 확인:** `GET /api/health`가 cron이 5분 안에 돌았는지 알려 줍니다 (아니면 503).
+  `.github/workflows/uptime.yml`이 15분마다 서버·cron·웹앱을 확인하고, 실패하면 GitHub이 메일을 보냅니다.
 
 ## 주소 목록
 
@@ -171,6 +185,7 @@ npm run deploy
 | `POST /telegram/webhook` | 텔레그램이 보내는 메시지 (`/start <코드>`, `/stop`, `/status`)와 [✅ 확인] 버튼 누름 |
 | `GET /setup` | 텔레그램 웹훅·명령어 등록 (여러 번 호출해도 안전) |
 | `GET /api/info` | 봇 아이디·이름 확인 |
+| `GET /api/health` | 가동 확인: cron이 5분 안에 돌았으면 200, 아니면 503 |
 
 🔒 `Authorization: Bearer <로그인 토큰>`이 필요합니다. PIN을 켠 계정은 그 로그인에서 PIN을 확인하기 전까지
 `/api/...` 요청이 `423`(`pinRequired: true`)으로 거부됩니다.
